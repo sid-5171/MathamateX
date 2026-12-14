@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+/data/
+checkpoints/
+outputs/
+*.zip
+*.tar.gz
+exported_onnx/decoder_fp32.onnx
+exported_onnx/encoder_int8.onnx
