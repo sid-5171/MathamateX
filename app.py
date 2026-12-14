@@ -9,12 +9,13 @@ from pathlib import Path
 import cv2
 import numpy as np
 import streamlit as st
-from PIL import Image
+from PIL import Image, ImageOps
 
 from scripts.predict import run_onnx_inference
 from src.data.preprocess import preprocess_image
 from src.tokenizer.latex_tokenizer import LatexTokenizer, detokenize
 from src.tokenizer.skeleton import PRESERVED_TOKENS, skeleton_to_latex
+from streamlit_cropper import st_cropper
 
 # --------------------------------------------------------------------------
 # Settings
@@ -143,17 +144,29 @@ else:
     file = st.camera_input("Take a photo of one equation")
 
 image = None
+image_to_use = None
 if file is not None:
     image = Image.open(file)
-    st.image(image, caption="Your equation", use_container_width=True)
+    image = ImageOps.exif_transpose(image).convert("RGB")
+    st.image(image, caption="Your equation", width="stretch")
+    crop_mode = st.checkbox(
+        "Crop around 1 equation (recommended for phone photos)", value=True
+    )
+    if crop_mode:
+        image_to_use = st_cropper(
+            image, realtime_update=True, box_color="#4F46E5", aspect_ratio=None
+        )
+        st.image(image_to_use, caption="Selected crop", width=320)
+    else:
+        image_to_use = image
 
 # --------------------------------------------------------------------------
 # Recognize
 # --------------------------------------------------------------------------
-if st.button("Recognize Math", type="primary", disabled=image is None):
-    st.session_state["result"] = recognize(image)
+if st.button("Recognize Math", type="primary", disabled=image_to_use is None):
+    st.session_state["result"] = recognize(image_to_use)
 
-if image is None:
+if image_to_use is None:
     st.info("Add a photo to get started.")
 
 # --------------------------------------------------------------------------
@@ -179,4 +192,4 @@ if result:
 
     if "eyes_vis" in result:
         with st.expander("See what the AI saw (160x640)"):
-            st.image(result["eyes_vis"], use_container_width=True)
+            st.image(result["eyes_vis"], width="stretch")

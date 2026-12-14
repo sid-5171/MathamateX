@@ -28,12 +28,15 @@ def preprocess_image(
     if gray.dtype != np.uint8:
         gray = np.clip(gray, 0, 255).astype(np.uint8)
 
-# Scale large phone photos down to ~240px tall so blockSize=25 matches training scale
-    if gray.shape[0] > 320:
-        pre_scale = 240.0 / gray.shape[0]
+    height, width = gray.shape[:2]
+    if height > 320 or width > 960:
+        scale = min(240.0 / height, 960.0 / width)
         gray = cv2.resize(
             gray,
-            (max(1, int(round(gray.shape[1] * pre_scale))), 240),
+            (
+                max(1, int(round(width * scale))),
+                max(1, int(round(height * scale))),
+            ),
             interpolation=cv2.INTER_AREA,
         )
 
